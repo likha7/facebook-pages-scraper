@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facebook Pages Scraper</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--white:#ffffff;--border:#e2e0d8;--border2:#d0cec6;
+  --blue:#1877f2;--blue2:#0d5fd4;--blue-bg:#edf3fd;
+  --text:#1a1a18;--muted:#888880;--muted2:#b0aea6;
+  --green:#1a7a4a;--amber:#a85c00;
+  --shadow:0 1px 4px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04)
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;padding:52px 24px 100px}
+.wrap{max-width:760px;margin:0 auto}
+header{margin-bottom:56px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;margin-bottom:20px}
+.fb-badge{background:var(--blue);color:#fff;font-family:'Instrument Serif',serif;font-size:15px;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.eyebrow-text{font-size:10px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:'Instrument Serif',serif;font-size:clamp(42px,7vw,70px);font-weight:400;line-height:.93;letter-spacing:-.02em;margin-bottom:14px;color:var(--text)}
+h1 em{color:var(--blue);font-style:italic}
+.sub{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.card{background:var(--white);border:1px solid var(--border);border-radius:2px;padding:28px;margin-bottom:16px;box-shadow:var(--shadow)}
+label{display:block;font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+input{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:1px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:11px 14px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(24,119,242,.1)}
+input::placeholder{color:var(--muted2)}
+.btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:1px;font-family:'DM Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:14px;cursor:pointer;margin-top:14px;transition:background .15s,transform .08s}
+.btn:hover{background:var(--blue2)}
+.btn:active{transform:scale(.99)}
+.btn:disabled{background:var(--muted2);cursor:not-allowed;transform:none}
+.hint{font-size:11px;color:var(--muted2);margin-top:10px;text-align:center}
+.hint code{color:var(--blue);font-family:'DM Mono',monospace;font-size:10px}
+.status{display:none;align-items:center;gap:12px;padding:13px 18px;border:1px solid var(--border);border-radius:2px;background:var(--white);font-size:12px;color:var(--muted);margin-bottom:20px;box-shadow:var(--shadow)}
+.status.show{display:flex}
+.status.err{border-color:#f5c2c4;color:#c1292e;background:#fdf0f0}
+.spin{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+.status.err .spin{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#result{display:none}
+#result.show{display:block;animation:up .35s cubic-bezier(.22,.68,0,1.2)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.page-card{display:flex;background:var(--white);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:0 2px 2px 0;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.page-avatar{width:90px;flex-shrink:0;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-size:34px;color:var(--blue)}
+.page-avatar img{width:90px;height:100%;object-fit:cover;display:block}
+.page-body{padding:18px 22px;flex:1;min-width:0}
+.page-name{font-family:'Instrument Serif',serif;font-size:20px;font-weight:400;line-height:1.2;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.page-chips{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--muted);margin-bottom:8px}
+.chip{display:flex;align-items:center;gap:5px}
+.chip.blue{color:var(--blue)}
+.chip.green{color:var(--green);font-weight:500}
+.chip.amber{color:var(--amber);font-weight:500}
+.chip a{color:var(--blue);text-decoration:none}
+.chip a:hover{text-decoration:underline}
+.page-desc{font-size:12px;color:#666;line-height:1.65;font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:2px;overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow)}
+.stat{background:var(--white);padding:18px 14px;text-align:center;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-n{font-family:'Instrument Serif',serif;font-size:32px;font-weight:400;line-height:1;display:block;margin-bottom:5px;color:var(--blue)}
+.stat-n.green{color:var(--green)}
+.stat-n.dim{color:var(--muted);font-size:16px;font-family:'DM Mono',monospace;font-weight:400;word-break:break-all}
+.stat-l{font-size:9px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2)}
+.dls{display:flex;gap:8px}
+.dl{flex:1;background:var(--white);border:1px solid var(--border2);border-radius:1px;color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:10px;cursor:pointer;transition:border-color .15s,color .15s,background .15s;margin:0;width:auto;display:flex;align-items:center;justify-content:center;gap:6px}
+.dl:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+@media(max-width:560px){
+  .page-card{flex-direction:column}
+  .page-avatar{width:100%;height:80px}
+  .page-avatar img{width:100%;height:80px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(2){border-right:none}
+  .stat:nth-child(3){grid-column:1/-1;border-top:1px solid var(--border);border-right:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">
+      <div class="fb-badge">f</div>
+      <span class="eyebrow-text">Pages Scraper</span>
+    </div>
+    <h1>Scrape any<br>Facebook <em>page.</em></h1>
+    <p class="sub">no login &nbsp;·&nbsp; no API key &nbsp;·&nbsp; pure requests</p>
+  </header>
+
+  <div class="card">
+    <label>Facebook Page URL or Username</label>
+    <input id="page" type="text" placeholder="nasa  ·  facebook.com/McDonalds  ·  full URL" autocomplete="off" spellcheck="false"/>
+    <button class="btn" id="btn" onclick="scrape()">Scrape →</button>
+    <p class="hint">Try: <code>McDonalds</code> &nbsp;·&nbsp; <code>nasa</code> &nbsp;·&nbsp; <code>instagram</code> &nbsp;·&nbsp; <code>cocacola</code></p>
+  </div>
+
+  <div class="status" id="status">
+    <div class="spin"></div>
+    <span id="smsg">Fetching page data...</span>
+  </div>
+
+  <div id="result">
+    <div class="page-card">
+      <div class="page-avatar" id="avatar"><span id="avatar-letter">f</span></div>
+      <div class="page-body">
+        <div class="page-name" id="r-name"></div>
+        <div class="page-chips">
+          <span class="chip amber" id="chip-cat"><span id="r-cat"></span></span>
+          <span class="chip" id="chip-user">@ <span id="r-user"></span></span>
+          <span class="chip blue" id="chip-id">ID: <span id="r-id"></span></span>
+          <span class="chip green" id="chip-phone">📞 <span id="r-phone"></span></span>
+          <span class="chip" id="chip-web">🌐 <a id="r-web" href="#" target="_blank" rel="noopener"></a></span>
+          <span class="chip" id="chip-addr">📍 <span id="r-addr"></span></span>
+          <span class="chip" id="chip-email">✉️ <span id="r-email"></span></span>
+          <span class="chip" id="chip-url">🔗 <a id="r-url" href="#" target="_blank" rel="noopener">View on Facebook</a></span>
+        </div>
+        <div class="page-desc" id="r-desc"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-n" id="s-likes">—</span>
+        <div class="stat-l">Likes</div>
+      </div>
+      <div class="stat">
+        <span class="stat-n green" id="s-talk">—</span>
+        <div class="stat-l">Talking About</div>
+      </div>
+      <div class="stat">
+        <span class="stat-n dim" id="s-id">—</span>
+        <div class="stat-l">Page ID</div>
+      </div>
+    </div>
+
+    <div class="dls">
+      <button class="dl" onclick="dlJSON()">↓ Download JSON</button>
+      <button class="dl" onclick="dlCSV()">↓ Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+let DATA=null;
+async function scrape(){
+  const page=document.getElementById('page').value.trim();
+  if(!page){alert('Enter a Facebook page username or URL');return}
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('btn').disabled=true;
+  DATA=null;
+  show('loading','Fetching page data...');
+  try{
+    const res=await fetch('http://localhost:8000/scrape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page})});
+    const json=await res.json();
+    if(json.error){show('error',json.error)}
+    else{DATA=json.data;render(DATA);hide();document.getElementById('result').classList.add('show')}
+  }catch{show('error','Cannot connect. Run: python3 server.py')}
+  document.getElementById('btn').disabled=false;
+}
+function show(type,msg){
+  const el=document.getElementById('status');
+  el.className='status show';
+  if(type==='error')el.classList.add('err');
+  document.getElementById('smsg').textContent=msg;
+}
+function hide(){document.getElementById('status').classList.remove('show')}
+function render(d){
+  const av=document.getElementById('avatar');
+  if(d.profile_pic){
+    const img=document.createElement('img');
+    img.src=d.profile_pic;img.alt='';
+    img.onerror=()=>{av.innerHTML=`<span>${(d.name||'F')[0].toUpperCase()}</span>`};
+    av.innerHTML='';av.appendChild(img);
+  } else {
+    document.getElementById('avatar-letter').textContent=(d.name||'F')[0].toUpperCase();
+  }
+  document.getElementById('r-name').textContent=d.name||'—';
+  document.getElementById('r-desc').textContent=d.description||'';
+  chip('r-cat',  d.category,  'chip-cat');
+  chip('r-user', d.username,  'chip-user');
+  chip('r-id',   d.page_id,   'chip-id');
+  chip('r-phone',d.phone,     'chip-phone');
+  chip('r-addr', d.address,   'chip-addr');
+  chip('r-email',d.email,     'chip-email');
+  const cw=document.getElementById('chip-web');
+  if(d.website){
+    const a=document.getElementById('r-web');
+    a.href=d.website;
+    a.textContent=d.website.replace(/https?:\/\//,'').split('/')[0];
+    cw.style.display='flex';
+  } else cw.style.display='none';
+  const cu=document.getElementById('chip-url');
+  if(d.url){document.getElementById('r-url').href=d.url;cu.style.display='flex'}
+  else cu.style.display='none';
+  document.getElementById('s-likes').textContent=d.likes?fmt(d.likes):'—';
+  document.getElementById('s-talk').textContent=d.talking_about?fmt(d.talking_about):'—';
+  document.getElementById('s-id').textContent=d.page_id||'—';
+}
+function chip(id,val,wid){
+  const w=document.getElementById(wid);
+  if(val){document.getElementById(id).textContent=val;w.style.display='flex'}
+  else w.style.display='none';
+}
+function fmt(n){
+  const x=parseInt(n,10);
+  if(isNaN(x))return n;
+  if(x>=1000000)return(x/1000000).toFixed(1)+'M';
+  if(x>=1000)return(x/1000).toFixed(1)+'K';
+  return x.toLocaleString();
+}
+function dlJSON(){
+  if(!DATA)return;
+  go(new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'}),(DATA.username||DATA.name||'page')+'.json');
+}
+function dlCSV(){
+  if(!DATA)return;
+  const f=['name','username','page_id','category','likes','talking_about','phone','website','email','address','description','url'];
+  const csv=f.join(',')+'\n'+f.map(k=>`"${String(DATA[k]||'').replace(/"/g,'""')}"`).join(',');
+  go(new Blob([csv],{type:'text/csv'}),(DATA.username||DATA.name||'page')+'.csv');
+}
+function go(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(a.href);
+}
+document.getElementById('page').addEventListener('keydown',e=>{if(e.key==='Enter')scrape()});
+</script>
+</body>
+</html>

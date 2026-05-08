@@ -1,0 +1,12 @@
+# output data — stay local
+output.json
+output.csv
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# env
+.env
